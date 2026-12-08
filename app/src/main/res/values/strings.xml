@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Разбор расходов</string>
+    <string name="route_summary">Сводка</string>
+    <string name="route_import">Импорт</string>
+    <string name="route_analytics">Аналитика</string>
+    <string name="summary_operation_counts">Операций за ноябрь 2026 года: %1$d</string>
+    <string name="summary_demo_label">Учебные операции</string>
+    <string name="summary_open_analytics">Сравнить с октябрём</string>
+    <string name="summary_open_import">К импорту выписок</string>
+    <string name="import_files_label">Файлы для разработки импорта</string>
+    <string name="import_next_step">На этом экране появятся выбор файла, проверка и предпросмотр операций.</string>
+    <string name="analytics_title">Откуда разница?</string>
+    <string name="analytics_current_count">Ноябрь 2026 · операций: %1$d</string>
+    <string name="analytics_previous_count">Октябрь 2026 · операций: %1$d</string>
+    <string name="analytics_next_step">Здесь появятся итоги по категориям и действия для исключения отдельных покупок из сравнения.</string>
+</resources>

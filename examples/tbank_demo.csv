@@ -1,0 +1,8 @@
+operation_id,operation_date,operation_amount,currency,category,description
+T001,2026-10-05,-2500.00,RUB,Groceries,Магазин T
+T002,2026-10-18,-1000.00,RUB,Taxi,Поездка
+T003,2026-11-06,-2400.00,RUB,Groceries,Магазин T
+T004,2026-11-10,-1600.00,RUB,Cafe,Кафе T
+T005,2026-11-01,35000.00,RUB,Income,Учебное поступление
+T006,2026-11-12,5000.00,RUB,Transfer,Перевод со своего счёта A
+T007,2026-11-17,-2300.00,RUB,Repair,Материалы
