@@ -1,17 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- Общие ресурсы -->
     <string name="app_name">Разбор расходов</string>
     <string name="route_summary">Сводка</string>
     <string name="route_import">Импорт</string>
     <string name="route_analytics">Аналитика</string>
+
+    <!-- Существующие ресурсы сводки -->
     <string name="summary_operation_counts">Операций за ноябрь 2026 года: %1$d</string>
     <string name="summary_demo_label">Учебные операции</string>
     <string name="summary_open_analytics">Сравнить с октябрём</string>
     <string name="summary_open_import">К импорту выписок</string>
+
+    <!-- Выбор месяца -->
+    <string name="summary_previous_month">Предыдущий месяц</string>
+    <string name="summary_next_month">Следующий месяц</string>
+
+    <!-- Основные показатели сводки -->
+    <string name="summary_total_expenses">Расходы за месяц</string>
+    <string name="summary_expense_count">Расходных операций: %1$d</string>
+    <string name="summary_category_breakdown">Структура расходов</string>
+    <string name="summary_category_share">%1$.1f%%</string>
+    <string name="summary_loaded_statements">Загруженные выписки</string>
+    <string name="summary_transfer_count">Подтверждённых внутренних переводов: %1$d</string>
+    <string name="summary_expense_note">Доходы, положительные возвраты и подтверждённые переводы не входят в сумму расходов.</string>
+    <string name="summary_date_range">%1$s — %2$s</string>
+    <string name="summary_money_format">%1$s ₽</string>
+
+    <!-- Состояния сводки -->
+    <string name="summary_empty_title">Нет данных за выбранный месяц</string>
+    <string name="summary_empty_description">Загрузите банковскую выписку, чтобы посмотреть расходы.</string>
+    <string name="summary_no_expenses">За выбранный месяц расходов нет.</string>
+    <string name="summary_incomplete_coverage">По загруженным данным. Не все выписки покрывают выбранный месяц.</string>
+    <string name="summary_loading_error">Не удалось загрузить данные</string>
+    <string name="summary_retry">Повторить</string>
+
+    <!-- Действия сводки -->
+    <string name="summary_import_action">Импортировать</string>
+    <string name="summary_import_statements">Импортировать выписки</string>
+    <string name="summary_go_to_analytics">Перейти к аналитике</string>
+
+    <!-- Категории операций -->
+    <string name="category_groceries">Продукты</string>
+    <string name="category_cafe">Кафе</string>
+    <string name="category_taxi">Такси</string>
+    <string name="category_repair">Ремонт</string>
+    <string name="category_transfer">Переводы</string>
+    <string name="category_income">Доходы</string>
+    <string name="category_other">Прочее</string>
+
+    <!-- Банки -->
+    <string name="bank_alfa">Альфа-Банк</string>
+    <string name="bank_tbank">Т-Банк</string>
+
+    <!-- Импорт -->
     <string name="import_files_label">Файлы для разработки импорта</string>
     <string name="import_next_step">На этом экране появятся выбор файла, проверка и предпросмотр операций.</string>
+
+    <!-- Аналитика -->
     <string name="analytics_title">Откуда разница?</string>
     <string name="analytics_current_count">Ноябрь 2026 · операций: %1$d</string>
     <string name="analytics_previous_count">Октябрь 2026 · операций: %1$d</string>
     <string name="analytics_next_step">Здесь появятся итоги по категориям и действия для исключения отдельных покупок из сравнения.</string>
+
 </resources>

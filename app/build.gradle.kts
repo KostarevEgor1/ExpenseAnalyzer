@@ -1,3 +1,4 @@
+
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -40,4 +41,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.coroutines.core)
+
+    // Compose Preview
+    implementation("androidx.compose.ui:ui-tooling-preview:1.10.4")
+    debugImplementation("androidx.compose.ui:ui-tooling:1.10.4")
 }
