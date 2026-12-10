@@ -115,7 +115,7 @@ fun ExpenseAnalyzerApp(repository: ExpenseRepository) {
             }
 
             composable(Destination.IMPORT.route) {
-                ImportScreen()
+                ImportScreen(repository = repository)
             }
 
             composable(Destination.ANALYTICS.route) {

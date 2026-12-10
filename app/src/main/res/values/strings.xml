@@ -55,8 +55,30 @@
     <string name="bank_tbank">Т-Банк</string>
 
     <!-- Импорт -->
-    <string name="import_files_label">Файлы для разработки импорта</string>
-    <string name="import_next_step">На этом экране появятся выбор файла, проверка и предпросмотр операций.</string>
+    <string name="import_choose_files">Выбрать CSV</string>
+    <string name="import_empty">Выберите одну или несколько выписок в формате CSV.</string>
+    <string name="import_reading">Читаем файлы…</string>
+    <string name="import_remove_file">Убрать</string>
+    <string name="import_unknown_file">Выбранный файл</string>
+    <string name="import_bank">Банк</string>
+    <string name="import_account">Счёт</string>
+    <string name="import_new_account">Новый счёт</string>
+    <string name="import_account_name">Название нового счёта</string>
+    <string name="import_period">Период выписки</string>
+    <string name="import_date_start">Начало</string>
+    <string name="import_date_end">Окончание</string>
+    <string name="import_confirm_date">Выбрать</string>
+    <string name="import_cancel">Отмена</string>
+    <string name="import_check_files">Проверить файлы</string>
+    <string name="import_ready">Форма заполнена. Файлы доступны для чтения.</string>
+    <string name="import_error_bank">Выберите банк.</string>
+    <string name="import_error_account">Выберите счёт или введите название нового счёта.</string>
+    <string name="import_error_period_required">Укажите начало и конец периода.</string>
+    <string name="import_error_period_order">Конец периода должен быть не раньше начала.</string>
+    <string name="import_error_file_type">Выберите файл в формате CSV.</string>
+    <string name="import_error_file_read">Не удалось открыть файл. Проверьте доступ или выберите его заново.</string>
+    <string name="import_error_file_empty">Файл пуст. Выберите другую выписку.</string>
+    <string name="import_accounts_unavailable">Существующие счета недоступны.</string>
 
     <!-- Аналитика -->
     <string name="analytics_title">Откуда разница?</string>
