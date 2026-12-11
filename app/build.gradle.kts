@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -45,6 +46,11 @@ dependencies {
     // Compose Preview
     implementation("androidx.compose.ui:ui-tooling-preview:1.10.4")
     debugImplementation("androidx.compose.ui:ui-tooling:1.10.4")
+
+    // Room
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
     // Unit tests
     testImplementation("junit:junit:4.13.2")
