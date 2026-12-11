@@ -86,4 +86,24 @@
     <string name="analytics_previous_count">Октябрь 2026 · операций: %1$d</string>
     <string name="analytics_next_step">Здесь появятся итоги по категориям и действия для исключения отдельных покупок из сравнения.</string>
 
+    <!-- Сравнение расходов -->
+    <string name="analytics_change">Изменение расходов</string>
+    <string name="analytics_relative_change">К предыдущему периоду: %1$s</string>
+    <string name="analytics_percentage_unavailable">—</string>
+    <string name="analytics_category_contributions">Вклад категорий</string>
+    <string name="analytics_no_category_changes">Расходы по категориям не изменились.</string>
+
+    <!-- Состояния аналитики -->
+    <string name="analytics_no_completed_days">Недостаточно завершённых дней для сравнения.</string>
+    <string name="analytics_insufficient_data">Недостаточно данных для сравнения</string>
+    <string name="analytics_coverage_explanation">Нужны выписки хотя бы по одному счёту за оба периода без пропусков.</string>
+    <string name="analytics_import_hint">Чтобы загрузить выписки, откройте вкладку «Импорт».</string>
+
+    <!-- Покрытие выписками -->
+    <string name="analytics_coverage_title">Покрытие выписками</string>
+    <string name="analytics_coverage_count">В сравнении счетов: %1$d из %2$d</string>
+    <string name="analytics_account_label">%1$s · %2$s</string>
+    <string name="analytics_account_included">Включён в сравнение</string>
+    <string name="analytics_account_missing">Не включён. Нужны выписки за даты:</string>
+
 </resources>

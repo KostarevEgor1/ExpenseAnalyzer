@@ -1,4 +1,3 @@
-
 package com.expenseanalyzer.app.ui.navigation
 
 import androidx.annotation.StringRes
@@ -121,7 +120,10 @@ fun ExpenseAnalyzerApp(repository: ExpenseRepository) {
             composable(Destination.ANALYTICS.route) {
                 AnalyticsScreen(
                     repository = repository,
-                    selectedMonth = YearMonth.parse(analyticsMonth)
+                    selectedMonth = YearMonth.parse(analyticsMonth),
+                    openImport = {
+                        navController.select(Destination.IMPORT)
+                    },
                 )
             }
         }
