@@ -19,6 +19,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,6 +36,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.expenseanalyzer.app.R
 import com.expenseanalyzer.app.data.repository.DemoExpenseRepository
 import com.expenseanalyzer.app.domain.model.AccountCoverage
@@ -43,6 +47,9 @@ import com.expenseanalyzer.app.domain.model.CategoryId
 import com.expenseanalyzer.app.domain.model.DateRange
 import com.expenseanalyzer.app.domain.model.Operation
 import com.expenseanalyzer.app.domain.repository.ExpenseRepository
+import com.expenseanalyzer.app.domain.usecase.AnalyticsCalculator
+import com.expenseanalyzer.app.domain.usecase.AnalyticsResult
+import com.expenseanalyzer.app.domain.usecase.ComparisonPeriods
 import com.expenseanalyzer.app.ui.ScreenContent
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -62,22 +69,42 @@ private data class AnalyticsData(
     val error: Boolean = false,
 )
 
-private data class ComparisonPeriods(val current: DateRange, val previous: DateRange)
-
 private data class CategoryContribution(val title: String, val delta: Long)
+
+/** Data and actions for category and exclusion panels; UI is supplied separately. */
+data class AnalyticsPanelActions(
+    val result: AnalyticsResult,
+    val onExclude: (String) -> Unit,
+    val onRestore: (String) -> Unit,
+    val onResetExclusions: () -> Unit,
+)
 
 @Composable
 fun AnalyticsScreen(
     repository: ExpenseRepository,
     selectedMonth: YearMonth = YearMonth.from(DemoExpenseRepository.currentPeriod.start),
     openImport: (() -> Unit)? = null,
+    panelContent: @Composable (AnalyticsPanelActions) -> Unit = {},
 ) {
-    var monthValue by rememberSaveable(selectedMonth.toString()) {
-        mutableStateOf(selectedMonth.toString())
+    val factory = remember(selectedMonth) {
+        viewModelFactory { initializer { AnalyticsViewModel(selectedMonth) } }
     }
-    val month = YearMonth.parse(monthValue)
+    val analyticsViewModel: AnalyticsViewModel = viewModel(factory = factory)
+    val selection by analyticsViewModel.selection.collectAsStateWithLifecycle()
+
+    // A changed month supplied by navigation takes priority over local selection.
+    // Remember the last applied navigation value to avoid resetting on rotation.
+    var appliedMonth by rememberSaveable { mutableStateOf(selectedMonth.toString()) }
+    LaunchedEffect(selectedMonth, analyticsViewModel) {
+        if (appliedMonth != selectedMonth.toString()) {
+            analyticsViewModel.selectMonth(selectedMonth)
+            appliedMonth = selectedMonth.toString()
+        }
+    }
+    val month = selection.month
     val today = LocalDate.now()
-    val periods = comparisonPeriods(month, today)
+    val calculator = remember { AnalyticsCalculator() }
+    val periods = calculator.comparisonPeriods(month, today)
 
     ScreenContent {
         Row(
@@ -86,11 +113,11 @@ fun AnalyticsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AnalyticsMonthButton(previous = true) {
-                monthValue = month.minusMonths(1).toString()
+                analyticsViewModel.selectMonth(month.minusMonths(1))
             }
             Text(monthTitle(month), style = MaterialTheme.typography.titleMedium)
             AnalyticsMonthButton(previous = false, enabled = month < YearMonth.from(today)) {
-                monthValue = month.plusMonths(1).toString()
+                analyticsViewModel.selectMonth(month.plusMonths(1))
             }
         }
         Text(stringResource(R.string.analytics_title), style = MaterialTheme.typography.headlineSmall)
@@ -98,7 +125,15 @@ fun AnalyticsScreen(
         if (periods == null) {
             Text(stringResource(R.string.analytics_no_completed_days))
         } else {
-            AnalyticsComparison(repository, periods, openImport)
+            AnalyticsComparison(
+                repository = repository,
+                calculator = calculator,
+                periods = periods,
+                openImport = openImport,
+                excludedIds = selection.excludedIds,
+                analyticsViewModel = analyticsViewModel,
+                panelContent = panelContent,
+            )
         }
     }
 }
@@ -106,8 +141,12 @@ fun AnalyticsScreen(
 @Composable
 private fun AnalyticsComparison(
     repository: ExpenseRepository,
+    calculator: AnalyticsCalculator,
     periods: ComparisonPeriods,
     openImport: (() -> Unit)?,
+    excludedIds: Set<String>,
+    analyticsViewModel: AnalyticsViewModel,
+    panelContent: @Composable (AnalyticsPanelActions) -> Unit,
 ) {
     var retry by remember { mutableIntStateOf(0) }
     val dataFlow = remember(repository, periods, retry) {
@@ -130,12 +169,18 @@ private fun AnalyticsComparison(
             Button(onClick = { retry++ }) { Text(stringResource(R.string.summary_retry)) }
         }
         else -> {
-            val gaps = data.coverage.associateWith { coverage ->
-                missingRanges(periods.current, coverage.periods) +
-                        missingRanges(periods.previous, coverage.periods)
+            val result = remember(calculator, periods, data, excludedIds) {
+                calculator.calculate(
+                    periods = periods,
+                    currentOperations = data.current,
+                    previousOperations = data.previous,
+                    coverage = data.coverage,
+                    excludedIds = excludedIds,
+                )
             }
-            val accounts = gaps.filterValues { it.isEmpty() }.keys.map { it.account.id }.toSet()
-            if (accounts.isEmpty()) {
+            val totals = result.totals
+            val accounts = result.includedAccountIds
+            if (totals == null) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.analytics_insufficient_data), style = MaterialTheme.typography.titleMedium)
@@ -144,11 +189,9 @@ private fun AnalyticsComparison(
                     }
                 }
             } else {
-                val current = expensesByCategory(data.current, accounts, periods.current)
-                val previous = expensesByCategory(data.previous, accounts, periods.previous)
-                val currentTotal = current.values.sum()
-                val previousTotal = previous.values.sum()
-                val delta = currentTotal - previousTotal
+                val currentTotal = totals.currentMinor
+                val previousTotal = totals.previousMinor
+                val delta = totals.deltaMinor
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -166,18 +209,19 @@ private fun AnalyticsComparison(
                             color = if (delta > 0) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onPrimaryContainer,
                         )
-                        val percent = if (previousTotal > 0L) {
-                            String.format(RUSSIAN, "%+.1f%%", 100.0 * delta / previousTotal)
-                        } else stringResource(R.string.analytics_percentage_unavailable)
+                        val percent = totals.percentChange?.let {
+                            String.format(RUSSIAN, "%+.1f%%", it)
+                        } ?: stringResource(R.string.analytics_percentage_unavailable)
                         Text(stringResource(R.string.analytics_relative_change, percent))
                     }
                 }
 
                 Text(stringResource(R.string.analytics_category_contributions), style = MaterialTheme.typography.titleLarge)
                 val contributions = mutableListOf<CategoryContribution>()
-                for (category in current.keys + previous.keys) {
-                    val change = (current[category] ?: 0L) - (previous[category] ?: 0L)
-                    if (change != 0L) contributions.add(CategoryContribution(categoryTitle(category), change))
+                for (category in totals.categories) {
+                    if (category.deltaMinor != 0L) {
+                        contributions.add(CategoryContribution(categoryTitle(category.categoryId), category.deltaMinor))
+                    }
                 }
                 val sorted = contributions.sortedWith(
                     compareByDescending<CategoryContribution> { abs(it.delta) }.thenBy { it.title },
@@ -207,14 +251,28 @@ private fun AnalyticsComparison(
                     }
                 }
                 Text(stringResource(R.string.summary_expense_note), style = MaterialTheme.typography.bodySmall)
+
+                ExclusionsSummary(result.excludedIds.size)
+
+                // Egor's detail panels can consume this state and these callbacks.
+                // The default slot is empty until the panels are implemented.
+                panelContent(
+                    AnalyticsPanelActions(
+                        result = result,
+                        onExclude = { id -> analyticsViewModel.exclude(id, result) },
+                        onRestore = analyticsViewModel::restore,
+                        onResetExclusions = analyticsViewModel::resetExclusions,
+                    ),
+                )
             }
 
             HorizontalDivider()
             Text(stringResource(R.string.analytics_coverage_title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.analytics_coverage_count, accounts.size, gaps.size))
+            Text(stringResource(R.string.analytics_coverage_count, accounts.size, result.coverage.size))
             Text(periodTitle(periods.current), style = MaterialTheme.typography.bodySmall)
             Text(periodTitle(periods.previous), style = MaterialTheme.typography.bodySmall)
-            for ((coverage, missing) in gaps) {
+            for (coverage in result.coverage) {
+                val missing = coverage.missingRanges
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         val bank = stringResource(
@@ -233,9 +291,34 @@ private fun AnalyticsComparison(
                     }
                 }
             }
-            if (accounts.isNotEmpty() && gaps.values.any { it.isNotEmpty() }) {
+            if (accounts.isNotEmpty() && result.coverage.any { !it.included }) {
                 ImportAction(openImport)
             }
+        }
+    }
+}
+
+/** Summary stays visible even when all category contributions become zero. */
+@Composable
+private fun ExclusionsSummary(count: Int) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.analytics_excluded_count, count),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(
+                    if (count == 0) R.string.analytics_exclusions_empty
+                    else R.string.analytics_exclusions_active,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (count == 0) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -282,41 +365,6 @@ private fun AnalyticsMonthButton(previous: Boolean, enabled: Boolean = true, onC
     }
 }
 
-private fun comparisonPeriods(month: YearMonth, today: LocalDate): ComparisonPeriods? {
-    val currentMonth = YearMonth.from(today)
-    if (month > currentMonth) return null
-    val previous = month.minusMonths(1)
-    val days = minOf(today.dayOfMonth - 1, previous.lengthOfMonth())
-    if (month == currentMonth && days == 0) return null
-    return ComparisonPeriods(
-        DateRange(month.atDay(1), if (month == currentMonth) month.atDay(days) else month.atEndOfMonth()),
-        DateRange(previous.atDay(1), if (month == currentMonth) previous.atDay(days) else previous.atEndOfMonth()),
-    )
-}
-
-private fun missingRanges(period: DateRange, coverage: List<DateRange>): List<DateRange> {
-    val gaps = mutableListOf<DateRange>()
-    var gapStart: LocalDate? = null
-    var date = period.start
-    while (date <= period.endInclusive) {
-        if (coverage.none { date in it }) {
-            if (gapStart == null) gapStart = date
-        } else {
-            gapStart?.let { gaps.add(DateRange(it, date.minusDays(1))) }
-            gapStart = null
-        }
-        date = date.plusDays(1)
-    }
-    gapStart?.let { gaps.add(DateRange(it, period.endInclusive)) }
-    return gaps
-}
-
-private fun expensesByCategory(
-    operations: List<Operation>, accounts: Set<String>, period: DateRange,
-): Map<CategoryId, Long> = operations.filter {
-    it.accountId in accounts && it.date in period && it.amountMinor < 0 && !it.isConfirmedTransfer
-}.groupBy { it.categoryId }.mapValues { (_, rows) -> rows.sumOf { -it.amountMinor } }
-
 private val RUSSIAN = Locale.forLanguageTag("ru-RU")
 
 private fun monthTitle(month: YearMonth): String = month
@@ -351,4 +399,3 @@ private fun categoryTitle(category: CategoryId): String = stringResource(
         CategoryId.OTHER -> R.string.category_other
     },
 )
-

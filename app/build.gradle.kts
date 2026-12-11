@@ -1,4 +1,3 @@
-
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -46,4 +45,7 @@ dependencies {
     // Compose Preview
     implementation("androidx.compose.ui:ui-tooling-preview:1.10.4")
     debugImplementation("androidx.compose.ui:ui-tooling:1.10.4")
+
+    // Unit tests
+    testImplementation("junit:junit:4.13.2")
 }

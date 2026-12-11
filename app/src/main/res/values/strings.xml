@@ -106,4 +106,9 @@
     <string name="analytics_account_included">Включён в сравнение</string>
     <string name="analytics_account_missing">Не включён. Нужны выписки за даты:</string>
 
+    <!-- Временные исключения в аналитике -->
+    <string name="analytics_excluded_count">Исключено: %1$d</string>
+    <string name="analytics_exclusions_empty">Все покупки учитываются в сравнении</string>
+    <string name="analytics_exclusions_active">С исключениями</string>
+
 </resources>
