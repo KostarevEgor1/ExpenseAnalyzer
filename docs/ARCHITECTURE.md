@@ -14,7 +14,7 @@
 | CSV-парсер | Корректная обработка кавычек, разделителей, BOM; библиотеку согласовать |
 | JUnit, Room in-memory, Compose UI tests | Модульные, интеграционные и UI-проверки |
 
-Стартовый проект использует один Gradle-модуль `app`. MainActivity передаёт один экземпляр учебного репозитория в Compose. Минимальный API — 26. Версии AGP, Kotlin и зависимостей закреплены в [каталоге версий](../gradle/libs.versions.toml).
+Стартовый проект использует один Gradle-модуль `app`. MainActivity передаёт RoomExpenseRepository в Compose. ExpenseDatabase создаётся один раз на процесс. Минимальный API — 26. Версии AGP, Kotlin и зависимостей закреплены в [каталоге версий](../gradle/libs.versions.toml).
 
 Официальные источники: [архитектурные рекомендации Android](https://developer.android.com/topic/architecture/recommendations), [выбор файлов](https://developer.android.com/training/data-storage/shared/documents-files), [Room](https://developer.android.com/codelabs/basic-android-kotlin-compose-persisting-data-room), [хранение данных](https://developer.android.com/training/data-storage/).
 
@@ -59,11 +59,11 @@ app/src/main/java/com/expenseanalyzer/app/
     └── parser/         # адаптеры учебных CSV
 ```
 
-В каркасе уже есть маршруты, доменные контракты и учебный репозиторий. Пакеты для сценариев, Room и адаптеров добавляются с их реализацией. Для чистой логики и парсеров предусмотрен `app/src/test`, для Room и Compose — `app/src/androidTest`. Исходные учебные CSV лежат в `examples/`.
+В проекте есть три маршрута, доменные контракты, расчёты и реализация Room. Для чистой логики и парсеров предусмотрен `app/src/test`, для Room и Compose — `app/src/androidTest`. Исходные учебные CSV лежат в `examples/`.
 
 ## 4. Контракты компонентов
 
-Контракты реализованы как Kotlin-типы в [domain/](../app/src/main/java/com/expenseanalyzer/app/domain/). Для разработки экранов используется [учебный репозиторий](../app/src/main/java/com/expenseanalyzer/app/data/repository/DemoExpenseRepository.kt). Он отдаёт операции и покрытие из синтетических данных. Запись партии появится при подключении Room, а расчёт разницы — при разработке аналитики.
+Контракты реализованы как Kotlin-типы в [domain/](../app/src/main/java/com/expenseanalyzer/app/domain/). Учебный репозиторий используется в Compose Preview и тестах. Рабочий репозиторий повторно проверяет предпросмотр и сохраняет всю партию в транзакции. SummaryCalculator учитывает все доступные счета. AnalyticsCalculator выбирает счета с полным покрытием обоих периодов. AnalyticsViewModel хранит временные исключения отдельно от базы данных.
 
 `Operation` в домене содержит признак подтверждённого перевода, полученный репозиторием. `ImportContext` содержит счёт, формат и заявленные даты. `ParseResult` содержит строки и ошибки, `ImportPreview` — статусы, отпечатки, конфликты файлов и решения. `CommitResult` возвращает успех с количеством строк, обновлённый предпросмотр при конфликте или ошибку. Парсер не пишет в базу.
 

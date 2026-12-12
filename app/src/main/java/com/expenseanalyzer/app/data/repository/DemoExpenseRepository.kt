@@ -78,10 +78,10 @@ class DemoExpenseRepository : ExpenseRepository {
         operations.filterNot { it.isConfirmedTransfer }
 
     override suspend fun commitImport(preview: ImportPreview): CommitResult =
-        CommitResult.Failed("Сохранение выписок появится после подключения Room.")
+        CommitResult.Failed("Демонстрационные данные доступны только для чтения.")
 
     override suspend fun saveTransferDecision(decision: TransferDecision) {
-        throw UnsupportedOperationException("The demo repository is read-only.")
+        throw UnsupportedOperationException("Демонстрационные данные доступны только для чтения.")
     }
 
     private fun operation(

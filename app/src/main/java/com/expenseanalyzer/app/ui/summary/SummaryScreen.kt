@@ -46,6 +46,7 @@ import com.expenseanalyzer.app.domain.model.CategoryId
 import com.expenseanalyzer.app.domain.model.DateRange
 import com.expenseanalyzer.app.domain.model.Operation
 import com.expenseanalyzer.app.domain.repository.ExpenseRepository
+import com.expenseanalyzer.app.domain.usecase.SummaryCalculator
 import com.expenseanalyzer.app.ui.ScreenContent
 import com.expenseanalyzer.app.ui.theme.ExpenseTheme
 import java.math.BigDecimal
@@ -71,7 +72,9 @@ fun SummaryScreen(
 ) {
     var selectedMonth by rememberSaveable {
         mutableStateOf(
-            YearMonth.now().toString()
+            if (repository is DemoExpenseRepository) {
+                YearMonth.from(DemoExpenseRepository.currentPeriod.start).toString()
+            } else YearMonth.now().toString()
         )
     }
 
@@ -100,37 +103,8 @@ fun SummaryScreen(
         ).value
     }
 
-    val expenses = data.operations.filter {
-        it.amountMinor < 0 && !it.isConfirmedTransfer
-    }
-
-    val total = expenses.sumOf { -it.amountMinor }
-
-    val categories = expenses
-        .groupBy { it.categoryId }
-        .mapValues { (_, operations) ->
-            operations.sumOf { -it.amountMinor }
-        }
-        .toList()
-        .sortedByDescending { it.second }
-
-    val transferCount = data.operations.count {
-        it.isConfirmedTransfer && it.amountMinor < 0
-    }
-
-    val hasCoverage = data.coverage.any { account ->
-        account.periods.any {
-            it.start <= period.endInclusive &&
-                    it.endInclusive >= period.start
-        }
-    }
-
-    val incompleteCoverage = data.coverage.any { account ->
-        !(1..month.lengthOfMonth()).all { day ->
-            account.periods.any {
-                month.atDay(day) in it
-            }
-        }
+    val summary = remember(period, data) {
+        SummaryCalculator.calculate(period, data.operations, data.coverage)
     }
 
     ScreenContent {
@@ -175,7 +149,7 @@ fun SummaryScreen(
                 }
             }
 
-            !hasCoverage && data.operations.isEmpty() -> {
+            !summary.hasData -> {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -217,20 +191,20 @@ fun SummaryScreen(
                         )
 
                         Text(
-                            text = formatMoney(total),
+                            text = formatMoney(summary.totalMinor),
                             style = MaterialTheme.typography.headlineLarge,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
 
                         Text(
-                            stringResource(R.string.summary_expense_count, expenses.size),
+                            stringResource(R.string.summary_expense_count, summary.expenseCount),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
 
                 // Предупреждение о неполном покрытии
-                if (incompleteCoverage || !hasCoverage) {
+                if (summary.incompleteCoverage) {
                     Text(
                         stringResource(R.string.summary_incomplete_coverage),
                         color = MaterialTheme.colorScheme.error,
@@ -244,18 +218,11 @@ fun SummaryScreen(
                     style = MaterialTheme.typography.titleLarge
                 )
 
-                if (categories.isEmpty()) {
+                if (summary.categories.isEmpty()) {
                     Text(stringResource(R.string.summary_no_expenses))
                 }
 
-                categories.forEach { (category, amount) ->
-
-                    val share = if (total > 0) {
-                        (amount.toDouble() / total).toFloat()
-                    } else {
-                        0f
-                    }
-
+                summary.categories.forEach { (category, amount, share) ->
                     Column(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -322,7 +289,7 @@ fun SummaryScreen(
                 }
 
                 Text(
-                    stringResource(R.string.summary_transfer_count, transferCount),
+                    stringResource(R.string.summary_transfer_count, summary.transferCount),
                     style = MaterialTheme.typography.bodyMedium
                 )
 

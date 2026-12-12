@@ -83,6 +83,7 @@ fun AnalyticsScreen(
     repository: ExpenseRepository,
     selectedMonth: YearMonth = YearMonth.now(),
     openImport: (() -> Unit)? = null,
+    comparisonRequest: Long = 0L,
     panelContent: @Composable (AnalyticsPanelActions) -> Unit = {},
 ) {
     val factory = remember(selectedMonth) {
@@ -94,8 +95,11 @@ fun AnalyticsScreen(
     // При переходе на экран используем месяц, выбранный в навигации.
     // Запоминаем последнее значение, чтобы при повороте экрана сохранить локальный выбор.
     var appliedMonth by rememberSaveable { mutableStateOf(selectedMonth.toString()) }
-    LaunchedEffect(selectedMonth, analyticsViewModel) {
-        if (appliedMonth != selectedMonth.toString()) {
+    // Повторное нажатие «Сравнить» должно вернуть месяц сводки даже после ручного выбора.
+    var appliedRequest by rememberSaveable { mutableStateOf(comparisonRequest) }
+    LaunchedEffect(selectedMonth, comparisonRequest, analyticsViewModel) {
+        if (appliedRequest != comparisonRequest || appliedMonth != selectedMonth.toString()) {
+            appliedRequest = comparisonRequest
             analyticsViewModel.selectMonth(selectedMonth)
             appliedMonth = selectedMonth.toString()
         }

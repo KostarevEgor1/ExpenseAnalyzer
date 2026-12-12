@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.expenseanalyzer.app.data.local.ExpenseDatabase
+import com.expenseanalyzer.app.domain.usecase.AnalyticsCalculator
+import com.expenseanalyzer.app.domain.usecase.ComparisonPeriods
+import com.expenseanalyzer.app.domain.usecase.SummaryCalculator
 import com.expenseanalyzer.app.domain.importer.*
 import com.expenseanalyzer.app.domain.model.*
 import java.time.LocalDate
@@ -120,5 +123,81 @@ class RoomExpenseRepositoryTest {
             listOf(DateRange(day, day.plusDays(1)), DateRange(day.plusDays(3), day.plusDays(3))),
             repo.observeCoverage().first().single().periods,
         )
+    }
+
+    @Test fun conflictingFileAssignmentWritesNothing() = runBlocking {
+        repo.commitImport(sample())
+        val result = repo.commitImport(sample("b", "B", hash = "a")) as CommitResult.NeedsReview
+        assertEquals(FileConflictKind.ACCOUNT_MISMATCH, result.preview.fileConflicts.single().kind)
+        assertEquals(1, repo.observeCoverage().first().size)
+        assertEquals(1, repo.findImportedFiles(setOf("a")).size)
+    }
+
+    @Test fun confirmedTransferCannotBeUsedTwice() = runBlocking {
+        repo.commitImport(sample())
+        repo.commitImport(sample("b", "B", 100))
+        val first = TransferDecision("op-a", "op-b", TransferDecisionStatus.CONFIRMED)
+        repo.saveTransferDecision(first)
+        val third = sample("c", "C", 100).copy(
+            transferDecisions = listOf(first.copy(incomingId = "op-c")),
+        )
+        assertTrue(repo.commitImport(third) is CommitResult.NeedsReview)
+        assertTrue(repo.findImportedFiles(setOf("c")).isEmpty())
+        assertTrue(repo.loadUnlinkedOperations().isEmpty())
+    }
+
+    @Test fun uniqueIndexFailureRollsBackNewAccountAndFile() = runBlocking {
+        repo.commitImport(sample())
+        val other = sample("b", "B")
+        val row = other.rows.single()
+        val invalid = other.copy(rows = listOf(row.copy(operation = row.operation.copy(id = "op-a"))))
+        assertTrue(repo.commitImport(invalid) is CommitResult.Failed)
+        assertTrue(repo.findImportedFiles(setOf("b")).isEmpty())
+        assertNull(db.expenseDao().account("B"))
+        assertEquals(CommitResult.Saved(1, 0, 0), repo.commitImport(other))
+    }
+
+    @Test fun previewToRoomToAnalyticsAfterRestart() = runBlocking {
+        val demo = DemoExpenseRepository()
+        val october = DemoExpenseRepository.previousPeriod
+        val november = DemoExpenseRepository.currentPeriod
+        val all = DateRange(october.start, november.endInclusive)
+        val source = demo.observeOperations(all).first()
+        val files = demo.observeCoverage().first().map { entry ->
+            val owner = entry.account
+            val format = when (owner.bank) {
+                Bank.ALFA -> StatementFormat.ALFA_DEMO_CSV
+                Bank.TBANK -> StatementFormat.TBANK_DEMO_CSV
+            }
+            ImportedFile(owner.id, owner, "учебная.csv", format, all, owner.id,
+                source.count { it.accountId == owner.id })
+        }
+        val rows = source.mapIndexed { index, op ->
+            ImportRow(requireNotNull(op.importFileId), index + 2,
+                op.copy(isConfirmedTransfer = false), ImportRowStatus.NEW)
+        }
+        fun id(key: String) = source.single { it.externalId == key }.id
+        val decision = TransferDecision(id("A007"), id("T006"), TransferDecisionStatus.CONFIRMED)
+        val preview = ImportPreview(files, rows, emptyList(), emptyList(), emptyList(), listOf(decision))
+        assertEquals(CommitResult.Saved(14, 0, 0), repo.commitImport(preview))
+        db.close()
+        open()
+
+        val current = repo.observeOperations(november).first()
+        val previous = repo.observeOperations(october).first()
+        val coverage = repo.observeCoverage().first()
+        val summary = SummaryCalculator.calculate(november, current, coverage)
+        assertEquals(1_260_000L, summary.totalMinor)
+        assertEquals(1, summary.transferCount)
+        assertEquals(880_000L, SummaryCalculator.calculate(october, previous, coverage).totalMinor)
+        val calculator = AnalyticsCalculator()
+        val periods = ComparisonPeriods(november, october)
+        val totals = requireNotNull(calculator.calculate(periods, current, previous, coverage).totals)
+        assertEquals(380_000L, totals.deltaMinor)
+        assertEquals(totals.deltaMinor, totals.categories.sumOf { it.deltaMinor })
+        val excluded = calculator.calculate(periods, current, previous, coverage, setOf(id("T007")))
+        assertEquals(150_000L, requireNotNull(excluded.totals).deltaMinor)
+        val unchanged = repo.observeOperations(november).first()
+        assertEquals(summary, SummaryCalculator.calculate(november, unchanged, coverage))
     }
 }

@@ -55,6 +55,8 @@ fun ExpenseAnalyzerApp(repository: ExpenseRepository) {
         )
     }
 
+    var comparisonRequest by rememberSaveable { mutableStateOf(0L) }
+
     val entry by navController.currentBackStackEntryAsState()
 
     val currentDestination = Destination.entries.firstOrNull {
@@ -106,6 +108,7 @@ fun ExpenseAnalyzerApp(repository: ExpenseRepository) {
                     },
                     openAnalytics = { month ->
                         analyticsMonth = month.toString()
+                        comparisonRequest++
                         navController.select(Destination.ANALYTICS)
                     },
                 )
@@ -119,6 +122,7 @@ fun ExpenseAnalyzerApp(repository: ExpenseRepository) {
                 AnalyticsScreen(
                     repository = repository,
                     selectedMonth = YearMonth.parse(analyticsMonth),
+                    comparisonRequest = comparisonRequest,
                     openImport = {
                         navController.select(Destination.IMPORT)
                     },
