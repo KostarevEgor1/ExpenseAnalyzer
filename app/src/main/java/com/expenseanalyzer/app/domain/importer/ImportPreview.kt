@@ -69,6 +69,8 @@ data class ImportPreview(
     val fileConflicts: List<FileConflict>,
     val transferCandidates: List<TransferCandidate>,
     val transferDecisions: List<TransferDecision> = emptyList(),
+    /** Пустые выписки, для которых пользователь подтвердил назначение. */
+    val confirmedEmptyFileIds: Set<String> = emptySet(),
 )
 
 sealed interface CommitResult {

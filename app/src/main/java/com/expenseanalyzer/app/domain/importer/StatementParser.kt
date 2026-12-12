@@ -33,6 +33,6 @@ data class ParseResult(
 )
 
 fun interface StatementParser {
-    /** The caller owns and closes [input]. This step only reads and normalizes rows. */
+    /** Поток [input] закрывает вызывающий код. Здесь только читаем и нормализуем строки. */
     fun parse(input: InputStream, context: ImportContext): ParseResult
 }

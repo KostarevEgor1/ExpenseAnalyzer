@@ -71,9 +71,7 @@ fun SummaryScreen(
 ) {
     var selectedMonth by rememberSaveable {
         mutableStateOf(
-            YearMonth.from(
-                DemoExpenseRepository.currentPeriod.start
-            ).toString()
+            YearMonth.now().toString()
         )
     }
 

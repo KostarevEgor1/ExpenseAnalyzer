@@ -18,7 +18,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.flowOf
 
-/** Read-only snapshot of the synthetic fixtures in examples/. */
+/** Учебные данные из каталога examples доступны только для чтения. */
 class DemoExpenseRepository : ExpenseRepository {
     private val alfa = Account("demo-alfa", Bank.ALFA, "Счёт A")
     private val tbank = Account("demo-tbank", Bank.TBANK, "Счёт T")

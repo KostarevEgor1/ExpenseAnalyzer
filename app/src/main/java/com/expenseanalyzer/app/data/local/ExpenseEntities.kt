@@ -5,7 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** Bank and other enum values are stored by their stable enum names. */
+/** Банк и другие перечисления храним по именам их констант. */
 @Entity(
     tableName = "accounts",
     indices = [Index(value = ["bank", "label"], unique = true)],
@@ -35,7 +35,7 @@ data class ImportBatchEntity(
     val skippedConflictCount: Int,
 )
 
-/** Period bounds are inclusive and stored as LocalDate.toEpochDay(). */
+/** Обе границы входят в период. Даты записываем через LocalDate.toEpochDay(). */
 @Entity(
     tableName = "import_files",
     foreignKeys = [
@@ -73,7 +73,7 @@ data class ImportFileEntity(
     val skippedConflictCount: Int,
 )
 
-/** Date is an epoch day; amounts are signed integer minor units. */
+/** Дата хранится в днях от начала эпохи, сумма — в копейках со знаком. */
 @Entity(
     tableName = "operations",
     foreignKeys = [
@@ -118,7 +118,7 @@ data class OperationEntity(
     val origin: String,
 )
 
-/** A confirmed transfer is derived from these decisions, not stored on operations. */
+/** Признак перевода вычисляем по решениям пользователя при чтении операций. */
 @Entity(
     tableName = "transfer_decisions",
     foreignKeys = [

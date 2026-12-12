@@ -40,7 +40,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.expenseanalyzer.app.R
-import com.expenseanalyzer.app.data.repository.DemoExpenseRepository
 import com.expenseanalyzer.app.domain.model.AccountCoverage
 import com.expenseanalyzer.app.domain.model.Bank
 import com.expenseanalyzer.app.domain.model.CategoryId
@@ -71,7 +70,7 @@ private data class AnalyticsData(
 
 private data class CategoryContribution(val title: String, val delta: Long)
 
-/** Data and actions for category and exclusion panels; UI is supplied separately. */
+/** Данные и действия для панелей категорий и исключений. */
 data class AnalyticsPanelActions(
     val result: AnalyticsResult,
     val onExclude: (String) -> Unit,
@@ -82,7 +81,7 @@ data class AnalyticsPanelActions(
 @Composable
 fun AnalyticsScreen(
     repository: ExpenseRepository,
-    selectedMonth: YearMonth = YearMonth.from(DemoExpenseRepository.currentPeriod.start),
+    selectedMonth: YearMonth = YearMonth.now(),
     openImport: (() -> Unit)? = null,
     panelContent: @Composable (AnalyticsPanelActions) -> Unit = {},
 ) {
@@ -92,8 +91,8 @@ fun AnalyticsScreen(
     val analyticsViewModel: AnalyticsViewModel = viewModel(factory = factory)
     val selection by analyticsViewModel.selection.collectAsStateWithLifecycle()
 
-    // A changed month supplied by navigation takes priority over local selection.
-    // Remember the last applied navigation value to avoid resetting on rotation.
+    // При переходе на экран используем месяц, выбранный в навигации.
+    // Запоминаем последнее значение, чтобы при повороте экрана сохранить локальный выбор.
     var appliedMonth by rememberSaveable { mutableStateOf(selectedMonth.toString()) }
     LaunchedEffect(selectedMonth, analyticsViewModel) {
         if (appliedMonth != selectedMonth.toString()) {
@@ -254,8 +253,8 @@ private fun AnalyticsComparison(
 
                 ExclusionsSummary(result.excludedIds.size)
 
-                // Egor's detail panels can consume this state and these callbacks.
-                // The default slot is empty until the panels are implemented.
+                // Передаём панелям детализации состояние и обработчики событий.
+                // По умолчанию область детализации остаётся пустой.
                 panelContent(
                     AnalyticsPanelActions(
                         result = result,
@@ -298,7 +297,7 @@ private fun AnalyticsComparison(
     }
 }
 
-/** Summary stays visible even when all category contributions become zero. */
+/** Показываем итоги, даже если вклад каждой категории равен нулю. */
 @Composable
 private fun ExclusionsSummary(count: Int) {
     Card(Modifier.fillMaxWidth()) {

@@ -51,8 +51,8 @@ data class ExternalKey(
 )
 
 /**
- * [id] remains stable across screens. [amountMinor] is signed: negative for a debit,
- * positive for a credit. [externalKey] identifies an operation within one account.
+ * Идентификатор [id] одинаков на всех экранах. Для списаний [amountMinor] отрицательно,
+ * для зачислений положительно. Ключ [externalKey] уникален в пределах счёта.
  */
 data class Operation(
     val id: String,

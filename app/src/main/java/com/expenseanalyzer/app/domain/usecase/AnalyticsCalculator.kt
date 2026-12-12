@@ -9,7 +9,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Actual inclusive intervals used for a comparison (BR-05). */
+/** Фактические интервалы сравнения с включёнными границами (BR-05). */
 data class ComparisonPeriods(val current: DateRange, val previous: DateRange)
 
 data class ComparisonCoverage(
@@ -39,7 +39,7 @@ data class ComparisonTotals(
         get() = if (previousMinor > 0L) 100.0 * deltaMinor / previousMinor else null
 }
 
-/** Eligible expenses include excluded rows so detail panels can still display them. */
+/** Исключённые расходы остаются в списке для отображения в детализации. */
 data class AnalyticsResult(
     val periods: ComparisonPeriods,
     val coverage: List<ComparisonCoverage>,
@@ -55,7 +55,7 @@ data class AnalyticsResult(
         get() = (currentExpenses + previousExpenses).filter { it.id in excludedIds }
 }
 
-/** Pure business logic. Does not depend on Android, Compose or persistence. */
+/** Расчёты не зависят от Android, Compose и способа хранения данных. */
 class AnalyticsCalculator(private val clock: Clock = Clock.systemDefaultZone()) {
 
     fun comparisonPeriods(month: YearMonth, today: LocalDate = LocalDate.now(clock)): ComparisonPeriods? {
@@ -101,7 +101,7 @@ class AnalyticsCalculator(private val clock: Clock = Clock.systemDefaultZone()) 
         coverage: List<AccountCoverage>,
         excludedIds: Set<String> = emptySet(),
     ): AnalyticsResult {
-        // Union all coverage intervals belonging to the same account.
+        // Объединяем интервалы покрытия каждого счёта.
         val accountCoverage = coverage.groupBy { it.account.id }.values.map { entries ->
             val ranges = entries.flatMap { it.periods }
             ComparisonCoverage(
@@ -115,7 +115,7 @@ class AnalyticsCalculator(private val clock: Clock = Clock.systemDefaultZone()) 
         val previous = eligibleExpenses(previousOperations, periods.previous, accounts)
         val validExcludedIds = (current + previous).map { it.id }.toSet().intersect(excludedIds)
 
-        // No comparable accounts is not the same as zero spending.
+        // Если нет сопоставимых счетов, расходы за период неизвестны.
         val totals = if (accounts.isEmpty()) null else {
             val currentByCategory = expensesByCategory(current, validExcludedIds)
             val previousByCategory = expensesByCategory(previous, validExcludedIds)
@@ -126,7 +126,7 @@ class AnalyticsCalculator(private val clock: Clock = Clock.systemDefaultZone()) 
                     previousByCategory[category] ?: 0L,
                 )
             }
-            // The UI sorts nonzero contributions by magnitude and localized category name.
+            // Экран сортирует ненулевые вклады по величине и названию категории на языке приложения.
             ComparisonTotals(currentByCategory.values.sum(), previousByCategory.values.sum(), categories)
         }
         return AnalyticsResult(periods, accountCoverage, current, previous, validExcludedIds, totals)

@@ -51,9 +51,7 @@ fun ExpenseAnalyzerApp(repository: ExpenseRepository) {
 
     var analyticsMonth by rememberSaveable {
         mutableStateOf(
-            YearMonth.from(
-                DemoExpenseRepository.currentPeriod.start
-            ).toString()
+            YearMonth.now().toString()
         )
     }
 

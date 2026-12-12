@@ -21,9 +21,12 @@ interface ExpenseRepository {
 
     suspend fun loadUnlinkedOperations(): List<Operation>
 
-    /** Recheck a preview and save the complete batch in a single transaction. */
+    /** Отклонённые пары, которые не следует повторно предлагать автоматически. */
+    suspend fun loadRejectedDecisions(): List<TransferDecision> = emptyList()
+
+    /** Повторно проверяем предпросмотр и сохраняем всю партию в одной транзакции. */
     suspend fun commitImport(preview: ImportPreview): CommitResult
 
-    /** Save a decision for a transfer whose operations have already been imported. */
+    /** Сохраняем решение по переводу между ранее загруженными операциями. */
     suspend fun saveTransferDecision(decision: TransferDecision)
 }

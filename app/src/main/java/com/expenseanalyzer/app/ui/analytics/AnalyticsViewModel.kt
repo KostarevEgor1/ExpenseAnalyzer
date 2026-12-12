@@ -7,25 +7,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Temporary comparison settings; never written to the expense repository. */
+/** Временные настройки сравнения не сохраняются в репозитории. */
 data class AnalyticsSelection(
     val month: YearMonth,
     val excludedIds: Set<String> = emptySet(),
 )
 
-/** Retained for the lifetime of the analytics destination (including rotation). */
+/** Состояние живёт до закрытия экрана аналитики и сохраняется при повороте устройства. */
 class AnalyticsViewModel(initialMonth: YearMonth) : ViewModel() {
     private val mutableSelection = MutableStateFlow(AnalyticsSelection(initialMonth))
     val selection: StateFlow<AnalyticsSelection> = mutableSelection.asStateFlow()
 
-    /** Call on the main thread from the screen's navigation events. */
+    /** Вызывается в главном потоке при навигации. */
     fun selectMonth(month: YearMonth) {
         if (month != mutableSelection.value.month) {
             mutableSelection.value = AnalyticsSelection(month)
         }
     }
 
-    /** Only eligible expenses from the current comparison may be excluded. */
+    /** Исключать можно только расходы, участвующие в текущем сравнении. */
     fun exclude(operationId: String, result: AnalyticsResult) {
         val current = mutableSelection.value
         if (YearMonth.from(result.periods.current.start) != current.month) return
