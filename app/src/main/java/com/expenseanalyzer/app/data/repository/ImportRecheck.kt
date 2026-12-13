@@ -10,8 +10,8 @@ internal fun ImportPreview.recheck(
     saved: List<Operation>,
 ): ImportPreview {
     val byId = files.associateBy { it.id }
-    require(files.isNotEmpty() && byId.size == files.size && rows.size <= 5000) {
-        "Проверьте состав партии и ограничение в 5000 строк."
+    require(files.isNotEmpty() && byId.size == files.size && rows.size <= MAX_IMPORT_ROWS) {
+        "Проверьте состав партии и ограничение в $MAX_IMPORT_ROWS строк."
     }
     val groups = rows.groupBy { it.fileId }
     require(groups.keys.all { it in byId }) { "Для операции не найдена выписка." }
@@ -27,7 +27,8 @@ internal fun ImportPreview.recheck(
             file.account.id.isNotBlank() && file.account.label.isNotBlank()
         ) { "Проверьте реквизиты файла и количество строк." }
         val matches = seen.getOrPut(file.contentSha256) { mutableListOf() }
-        val other = matches.firstOrNull { it.account.id != file.account.id || it.period != file.period }
+        val sameAssignment = matches.any { it.account.id == file.account.id && it.period == file.period }
+        val other = matches.firstOrNull().takeUnless { sameAssignment }
         if (other != null) {
             val kind = when {
                 file.rowCount == 0 && other.rowCount == 0 ->
@@ -47,7 +48,7 @@ internal fun ImportPreview.recheck(
                 op.accountId == file.account.id && op.importFileId == file.id &&
                 op.date in file.period && op.origin == OperationOrigin.IMPORTED &&
                 op.currency == "RUB" && op.amountMinor != 0L &&
-                op.amountMinor in -100_000_000_000L..100_000_000_000L
+                op.amountMinor in -MAX_OPERATION_MINOR..MAX_OPERATION_MINOR
             ) { "Проверьте данные в строке ${row.lineNumber} файла ${file.displayName}." }
             val prior = known[key]
             val status = when {

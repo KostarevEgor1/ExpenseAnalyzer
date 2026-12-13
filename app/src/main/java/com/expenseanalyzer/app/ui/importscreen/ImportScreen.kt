@@ -1,5 +1,6 @@
 package com.expenseanalyzer.app.ui.importscreen
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -50,13 +51,23 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun ImportScreen(repository: ExpenseRepository) {
+fun ImportScreen(repository: ExpenseRepository, openSummary: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val form = viewModel<ImportFormViewModel> {
         ImportFormViewModel(repository, CsvFileReader(context.contentResolver))
     }
     val state by form.state.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), form::addFiles)
+    val preview = state.preview
+    BackHandler(enabled = preview != null || state.pendingTransfers != null) { form.closePreview() }
+    if (preview != null) {
+        ImportPreviewPanel(preview, state, form)
+        return
+    }
+    if (state.pendingTransfers != null) {
+        PendingTransferPanel(state, form)
+        return
+    }
 
     Box(Modifier.imePadding()) {
         ScreenContent {
@@ -71,9 +82,16 @@ fun ImportScreen(repository: ExpenseRepository) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(stringResource(R.string.import_reading))
             }
-            if (state.files.isEmpty() && !state.working) {
+            if (state.files.isEmpty() && state.saved == null && !state.working) {
                 Text(stringResource(R.string.import_empty))
             }
+            state.saved?.let { saved ->
+                Text(stringResource(R.string.import_saved_counts, saved.insertedCount, saved.duplicateCount, saved.skippedConflictCount))
+                TextButton(onClick = openSummary, enabled = !state.working) {
+                    Text(stringResource(R.string.import_open_summary))
+                }
+            }
+            state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (state.accountListUnavailable) {
                 ImportError(R.string.import_accounts_unavailable)
             }
@@ -97,11 +115,10 @@ fun ImportScreen(repository: ExpenseRepository) {
                     Text(stringResource(R.string.import_check_files))
                 }
             }
-            if (state.readyFiles.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.import_ready),
-                    color = MaterialTheme.colorScheme.primary,
-                )
+            if (state.accounts.isNotEmpty()) {
+                TextButton(onClick = { form.reviewTransfers() }, enabled = !state.working) {
+                    Text(stringResource(R.string.import_review_transfers))
+                }
             }
         }
     }
@@ -136,13 +153,12 @@ private fun CsvFileCard(
                     Text(stringResource(R.string.import_remove_file))
                 }
             }
-            val error = file.selectionError ?: file.readError
+            val error = file.selectionError
             if (error != null) {
                 ImportError(
                     when (error) {
                         CsvFileError.UNSUPPORTED -> R.string.import_error_file_type
                         CsvFileError.UNREADABLE -> R.string.import_error_file_read
-                        CsvFileError.EMPTY -> R.string.import_error_file_empty
                     },
                 )
             }

@@ -4,6 +4,9 @@ import com.expenseanalyzer.app.domain.model.Account
 import com.expenseanalyzer.app.domain.model.DateRange
 import com.expenseanalyzer.app.domain.model.Operation
 
+internal const val MAX_IMPORT_ROWS = 5_000
+internal const val MAX_OPERATION_MINOR = 100_000_000_000L
+
 data class ImportedFile(
     val id: String,
     val account: Account,

@@ -3,6 +3,8 @@ package com.expenseanalyzer.app.data.repository
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.expenseanalyzer.app.data.importer.ImportPreviewBuilder
+import com.expenseanalyzer.app.data.importer.ImportSource
 import com.expenseanalyzer.app.data.local.ExpenseDatabase
 import com.expenseanalyzer.app.domain.usecase.AnalyticsCalculator
 import com.expenseanalyzer.app.domain.usecase.ComparisonPeriods
@@ -155,6 +157,41 @@ class RoomExpenseRepositoryTest {
         assertTrue(repo.findImportedFiles(setOf("b")).isEmpty())
         assertNull(db.expenseDao().account("B"))
         assertEquals(CommitResult.Saved(1, 0, 0), repo.commitImport(other))
+    }
+
+    @Test fun csvPreviewPersistsConfirmedTransferAndRecognizesRepeat() = runBlocking {
+        fun sources(suffix: String) = listOf(
+            ImportSource(
+                "alfa.csv", ImportContext("a-$suffix", Account("A", Bank.ALFA, "A"), StatementFormat.ALFA_DEMO_CSV, range),
+            ) {
+                ("id;date;amount;currency;category;description\n" +
+                    "A1;31.10.2026;-5000,00;RUB;Перевод;Между своими счетами\n" +
+                    "A2;31.10.2026;-200,00;RUB;Кафе;Обед").byteInputStream()
+            },
+            ImportSource(
+                "tbank.csv", ImportContext("t-$suffix", Account("T", Bank.TBANK, "T"), StatementFormat.TBANK_DEMO_CSV, range),
+            ) {
+                ("operation_id,operation_date,operation_amount,currency,category,description\n" +
+                    "T1,2026-10-31,5000.00,RUB,Transfer,Пополнение").byteInputStream()
+            },
+        )
+        val preview = ImportPreviewBuilder(repo).prepare(sources("first"))
+        assertTrue(preview.issues.isEmpty())
+        val pair = preview.transferCandidates.single()
+        val decision = TransferDecision(pair.outgoing.id, pair.incoming.id, TransferDecisionStatus.CONFIRMED)
+        assertEquals(CommitResult.Saved(3, 0, 0), repo.commitImport(preview.copy(transferDecisions = listOf(decision))))
+
+        db.close()
+        open()
+        val operations = repo.observeOperations(range).first()
+        assertEquals(3, operations.size)
+        assertEquals(2, operations.count { it.isConfirmedTransfer })
+        assertEquals(20_000L, SummaryCalculator.calculate(range, operations, repo.observeCoverage().first()).totalMinor)
+        val repeat = ImportPreviewBuilder(repo).prepare(sources("repeat"))
+        assertTrue(repeat.rows.all { it.status == ImportRowStatus.KNOWN })
+        assertTrue(repeat.transferCandidates.isEmpty())
+        assertEquals(CommitResult.Saved(0, 3, 0), repo.commitImport(repeat))
+        assertEquals(3, repo.observeOperations(range).first().size)
     }
 
     @Test fun previewToRoomToAnalyticsAfterRestart() = runBlocking {

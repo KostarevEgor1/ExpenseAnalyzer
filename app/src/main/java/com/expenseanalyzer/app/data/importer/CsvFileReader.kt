@@ -4,11 +4,11 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.IOException
+import java.io.InputStream
 
 internal enum class CsvFileError {
     UNSUPPORTED,
     UNREADABLE,
-    EMPTY,
 }
 
 internal data class CsvFileInfo(
@@ -38,15 +38,7 @@ internal class CsvFileReader(private val resolver: ContentResolver) {
         } ?: CsvFileInfo(fallbackName, CsvFileError.UNREADABLE)
     }
 
-    fun checkReadable(uri: Uri): CsvFileError? = readFromProvider {
-        resolver.openInputStream(uri)?.use { it.read() }
-    }.let { firstByte ->
-        when (firstByte) {
-            null -> CsvFileError.UNREADABLE
-            -1 -> CsvFileError.EMPTY
-            else -> null
-        }
-    }
+    fun open(uri: Uri): InputStream? = readFromProvider { resolver.openInputStream(uri) }
 
     private inline fun <T> readFromProvider(read: () -> T): T? = try {
         read()
